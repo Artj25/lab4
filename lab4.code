@@ -1,0 +1,502 @@
+import java.io.*;
+import java.util.*;
+
+interface Observable {
+    String observe();
+}
+
+abstract class CelestialBody implements Observable, Serializable {
+    protected String name;
+    protected double size;
+    protected boolean hasHardShell;
+
+    public CelestialBody(String name, double size, boolean hasHardShell) {
+        this.name = name;
+        this.size = size;
+        this.hasHardShell = hasHardShell;
+    }
+
+    public abstract String describe();
+
+    @Override
+    public String observe() {
+        return "Наблюдаю за " + name + ". Размер: " + size + " ед., Твердая оболочка: " + hasHardShell;
+    }
+
+    public String getName() { return name; }
+    public double getSize() { return size; }
+    public boolean getHasHardShell() { return hasHardShell; }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (!(obj instanceof CelestialBody)) return false;
+        CelestialBody that = (CelestialBody) obj;
+        return Double.compare(that.size, size) == 0 &&
+                Objects.equals(name, that.name) &&
+                hasHardShell == that.hasHardShell;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(name, size, hasHardShell);
+    }
+
+    @Override
+    public String toString() {
+        return "CelestialBody{" +
+                "name='" + name + '\'' +
+                ", size=" + size +
+                ", hasHardShell=" + hasHardShell +
+                '}';
+    }
+}
+
+// Класс Земли
+class Earth extends CelestialBody {
+    private int inhabitants;
+    private boolean isOpenSpace;
+
+    public Earth(String name, double size, boolean hasHardShell, int inhabitants, boolean isOpenSpace) {
+        super(name, size, hasHardShell);
+        if (inhabitants < 0) {
+            throw new InvalidInhabitantsException("Население не может быть отрицательным: " + inhabitants);
+        }
+        this.inhabitants = inhabitants;
+        this.isOpenSpace = isOpenSpace;
+    }
+
+    @Override
+    public String describe() {
+        return "Планета " + name + " с населением " + inhabitants + " человек. Жители живут под открытым космосом: " + isOpenSpace;
+    }
+
+    @Override
+    public String observe() {
+        return "Наблюдаю поверхность " + name + ". Население: " + inhabitants + ", Открытый космос: " + isOpenSpace;
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (!super.equals(obj)) return false;
+        if (!(obj instanceof Earth)) return false;
+        Earth earth = (Earth) obj;
+        return inhabitants == earth.inhabitants && isOpenSpace == earth.isOpenSpace;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), inhabitants, isOpenSpace);
+    }
+
+    @Override
+    public String toString() {
+        return "Earth{" +
+                "inhabitants=" + inhabitants +
+                ", isOpenSpace=" + isOpenSpace +
+                "} " + super.toString();
+    }
+}
+
+class BigEarth extends Earth {
+    private String alternativeName;
+
+    public BigEarth(String name, double size, boolean hasHardShell, int inhabitants, boolean isOpenSpace, String alternativeName) {
+        super(name, size, hasHardShell, inhabitants, isOpenSpace);
+        if (alternativeName == null || alternativeName.trim().isEmpty()) {
+            throw new IllegalArgumentException("Альтернативное имя не может быть пустым");
+        }
+        this.alternativeName = alternativeName;
+    }
+
+    @Override
+    public String describe() {
+        return "Планета " + name + " (" + alternativeName + "), которую лунные астрономы называют Большой Землей. " + super.describe();
+    }
+
+    @Override
+    public String observe() {
+        return "Наблюдаю " + name + " (" + alternativeName + "). " + super.observe();
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (!super.equals(obj)) return false;
+        if (!(obj instanceof BigEarth)) return false;
+        BigEarth bigEarth = (BigEarth) obj;
+        return Objects.equals(alternativeName, bigEarth.alternativeName);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), alternativeName);
+    }
+
+    @Override
+    public String toString() {
+        return "BigEarth{" +
+                "alternativeName='" + alternativeName + '\'' +
+                "} " + super.toString();
+    }
+}
+
+enum DreamType {
+    SIGHTS("видел сны"),
+    TASTE("что пил"),
+    FEELINGS("что ему понравились");
+
+    private final String description;
+
+    DreamType(String description) {
+        this.description = description;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+}
+
+record MoonSurface(String features) implements Observable {
+    public MoonSurface {
+        if (features == null || features.trim().isEmpty()) {
+            throw new EmptySurfaceDescriptionException("Описание поверхности не может быть пустым");
+        }
+    }
+
+    @Override
+    public String observe() {
+        return "На поверхности Луны видны: " + features;
+    }
+
+    @Override
+    public String toString() {
+        return "MoonSurface{features='" + features + "'}";
+    }
+}
+
+class NoHardShellException extends Exception {
+    public NoHardShellException(String message) {
+        super(message);
+    }
+
+    @Override
+    public String getMessage() {
+        return "Исключение: " + super.getMessage();
+    }
+}
+
+class InvalidInhabitantsException extends RuntimeException {
+    public InvalidInhabitantsException(String message) {
+        super(message);
+    }
+}
+
+class EmptySurfaceDescriptionException extends RuntimeException {
+    public EmptySurfaceDescriptionException(String message) {
+        super(message);
+    }
+}
+
+class AstronautNotFoundException extends Exception {
+    public AstronautNotFoundException(String astronautName) {
+        super("Астронавт " + astronautName + " не найден");
+    }
+}
+
+class InvalidObservationException extends RuntimeException {
+    public InvalidObservationException(String celestialBodyName) {
+        super("Нельзя наблюдать несуществующее небесное тело: " + celestialBodyName);
+    }
+}
+
+
+
+class Astronaut implements Serializable {
+    private String name;
+    private DreamType currentDream;
+    private List<CelestialBody> observedBodies;
+
+    public Astronaut(String name, DreamType currentDream) {
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Имя астронавта не может быть пустым");
+        }
+        this.name = name;
+        this.currentDream = currentDream;
+        this.observedBodies = new ArrayList<>();
+    }
+
+    public String dream() {
+        if (currentDream == null) {
+            throw new IllegalStateException("У астронавта " + name + " не установлен тип сна");
+        }
+        return name + " видел сны о " + currentDream.getDescription();
+    }
+
+    public String observe(CelestialBody body) {
+        if (body == null) {
+            throw new InvalidObservationException("null");
+        }
+        observedBodies.add(body);
+        return name + " наблюдает " + body.getName() + ": " + body.observe();
+    }
+
+    public String reportFindings() {
+        if (observedBodies.isEmpty()) {
+            return name + " еще ничего не наблюдал.";
+        }
+        StringBuilder report = new StringBuilder(name + " сообщает:\n");
+        for (CelestialBody body : observedBodies) {
+            report.append("- ").append(body.describe()).append("\n");
+        }
+        return report.toString();
+    }
+
+    public String answerLunarAstronomerQuestion(boolean hasHardShell) throws NoHardShellException {
+        if (!hasHardShell) {
+            throw new NoHardShellException("Вокруг нашей Земли никакой твердой оболочки нет.");
+        }
+        return "Да, вокруг нашей планеты есть твердая оболочка.";
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (!(obj instanceof Astronaut)) return false;
+        Astronaut astronaut = (Astronaut) obj;
+        return Objects.equals(name, astronaut.name) &&
+                currentDream == astronaut.currentDream &&
+                Objects.equals(observedBodies, astronaut.observedBodies);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(name, currentDream, observedBodies);
+    }
+
+    @Override
+    public String toString() {
+        return "Astronaut{" +
+                "name='" + name + '\'' +
+                ", currentDream=" + currentDream +
+                ", observedBodies=" + observedBodies +
+                '}';
+    }
+}
+
+class Journalist {
+    private String name;
+    private List<String> questions;
+
+    public Journalist(String name) {
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Имя журналиста не может быть пустым");
+        }
+        this.name = name;
+        this.questions = new ArrayList<>();
+    }
+
+    public String askQuestion(Astronaut astronaut, String question) {
+        if (astronaut == null) {
+            throw new IllegalArgumentException("Астронавт не может быть null");
+        }
+        if (question == null || question.trim().isEmpty()) {
+            throw new IllegalArgumentException("Вопрос не может быть пустым");
+        }
+        questions.add(question);
+        return name + " спрашивает: \"" + question + "\"";
+    }
+
+    public void publishReport(String report) {
+        if (report == null || report.trim().isEmpty()) {
+            throw new IllegalArgumentException("Отчет не может быть пустым");
+        }
+        System.out.println("Журналист " + name + " публикует отчет:");
+        System.out.println(report);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (!(obj instanceof Journalist)) return false;
+        Journalist journalist = (Journalist) obj;
+        return Objects.equals(name, journalist.name) &&
+                Objects.equals(questions, journalist.questions);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(name, questions);
+    }
+
+    @Override
+    public String toString() {
+        return "Journalist{" +
+                "name='" + name + '\'' +
+                ", questions=" + questions +
+                '}';
+    }
+}
+
+class LunarAstronomer {
+    private String name;
+    private String interest;
+
+    public LunarAstronomer(String name, String interest) {
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Имя астронома не может быть пустым");
+        }
+        this.name = name;
+        this.interest = interest;
+    }
+
+    public String askAboutHardShell(Astronaut astronaut) {
+        if (astronaut == null) {
+            throw new IllegalArgumentException("Астронавт не может быть null");
+        }
+        return name + " спрашивает: \"Есть ли вокруг Большой Земли твердая оболочка?\"";
+    }
+
+    public String reactToAnswer(String answer) {
+        if (answer == null) {
+            answer = "Нет ответа";
+        }
+        return name + " реагирует: \"" + answer + "\"";
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (!(obj instanceof LunarAstronomer)) return false;
+        LunarAstronomer astronomer = (LunarAstronomer) obj;
+        return Objects.equals(name, astronomer.name) &&
+                Objects.equals(interest, astronomer.interest);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(name, interest);
+    }
+
+    @Override
+    public String toString() {
+        return "LunarAstronomer{" +
+                "name='" + name + '\'' +
+                ", interest='" + interest + '\'' +
+                '}';
+    }
+}
+
+class MissionManager {
+    private List<Astronaut> astronauts = new ArrayList<>();
+    private List<CelestialBody> discoveredBodies = new ArrayList<>();
+
+    public void addAstronaut(Astronaut astronaut) {
+        if (astronaut == null) {
+            throw new IllegalArgumentException("Астронавт не может быть null");
+        }
+        astronauts.add(astronaut);
+    }
+
+    public Astronaut findAstronaut(String name) throws AstronautNotFoundException {
+        for (Astronaut astronaut : astronauts) {
+            if (astronaut.getName().equals(name)) {
+                return astronaut;
+            }
+        }
+        throw new AstronautNotFoundException(name);
+    }
+
+    public void addDiscoveredBody(CelestialBody body) {
+        if (body == null) {
+            throw new IllegalArgumentException("Небесное тело не может быть null");
+        }
+        discoveredBodies.add(body);
+    }
+
+    public String generateMissionReport() {
+        StringBuilder report = new StringBuilder("=== ОТЧЕТ МИССИИ ===\n");
+        report.append("Астронавты: ").append(astronauts.size()).append("\n");
+        report.append("Обнаруженные небесные тела: ").append(discoveredBodies.size()).append("\n\n");
+
+        for (Astronaut astronaut : astronauts) {
+            report.append(astronaut.reportFindings()).append("\n");
+        }
+
+        return report.toString();
+    }
+}
+
+class Main {
+    public static void main(String[] args) {
+        try {
+            MissionManager missionManager = new MissionManager();
+
+            MoonSurface moonSurface = new MoonSurface("кратеры, горы и равнины");
+            Earth earth = new Earth("Земля", 6371.0, true, 8_000, true);
+            BigEarth bigEarth = new BigEarth("Большая Земля", 6371.0, false, 8_000, true, "Малая Земля");
+
+            Astronaut neznayka = new Astronaut("Незнайка", DreamType.SIGHTS);
+            missionManager.addAstronaut(neznayka);
+
+            Journalist journalist = new Journalist("Журналист из Давилона");
+            LunarAstronomer astronomer = new LunarAstronomer("Лунный астроном", "твердая оболочка");
+
+            System.out.println(journalist.askQuestion(neznayka, "Что пил Незнайка в ракете?"));
+            System.out.println(journalist.askQuestion(neznayka, "Какие сны видел Незнайка?"));
+            System.out.println(journalist.askQuestion(neznayka, "Что понравилось жителям Давилона?"));
+
+            System.out.println(neznayka.dream());
+            System.out.println(neznayka.getName() + " наблюдает: " + moonSurface.observe());
+            System.out.println(neznayka.observe(bigEarth));
+
+            System.out.println(astronomer.askAboutHardShell(neznayka));
+            try {
+                String answer = neznayka.answerLunarAstronomerQuestion(bigEarth.getHasHardShell());
+                System.out.println(astronomer.reactToAnswer(answer));
+            } catch (NoHardShellException e) {
+                System.out.println(astronomer.reactToAnswer(e.getMessage()));
+            }
+
+            journalist.publishReport(neznayka.reportFindings());
+
+            missionManager.addDiscoveredBody(earth);
+            missionManager.addDiscoveredBody(bigEarth);
+
+            System.out.println("\n" + missionManager.generateMissionReport());
+
+            System.out.println("\n=== Тестирование исключений ===");
+
+            try {
+                Astronaut invalidAstronaut = new Astronaut("", DreamType.SIGHTS);
+            } catch (IllegalArgumentException e) {
+                System.out.println("Поймано непроверяемое исключение: " + e.getMessage());
+            }
+
+            try {
+                neznayka.observe(null);
+            } catch (InvalidObservationException e) {
+                System.out.println("Поймано непроверяемое исключение: " + e.getMessage());
+            }
+
+            try {
+                Astronaut found = missionManager.findAstronaut("Несуществующий");
+            } catch (AstronautNotFoundException e) {
+                System.out.println("Поймано проверяемое исключение: " + e.getMessage());
+            }
+
+            try {
+                MoonSurface emptySurface = new MoonSurface("");
+            } catch (EmptySurfaceDescriptionException e) {
+                System.out.println("Поймано непроверяемое исключение: " + e.getMessage());
+            }
+
+        } catch (Exception e) {
+            System.err.println("Критическая ошибка в программе: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+}
